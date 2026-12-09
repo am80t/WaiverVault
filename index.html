@@ -139,5 +139,90 @@
     function confirmReset() { state = { caseNum:'', renewal:'', coord:'', docs: JSON.parse(JSON.stringify(DEFAULT_DOCS)) }; saveState(); closeResetModal(); renderAll(); showToast('Reset WaiverVault'); }
     loadState(); renderAll();
   </script>
+
+  <!-- Floating Bottom-Left Feedback Bubble -->
+  <button type="button" onclick="openAwFeedbackModal()" class="no-print fixed bottom-4 left-4 z-40 inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-[#0f172a] hover:bg-slate-800 text-white text-xs font-bold shadow-lg border border-slate-700 transition hover:scale-105 cursor-pointer">
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+    <span>Feedback</span>
+  </button>
+
+  <div id="aw-fb-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-3.5 text-left">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 class="font-extrabold text-base text-slate-900">Send WaiverVault Feedback</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Share ideas, bug reports, or questions for WaiverVault.</p>
+        </div>
+        <button type="button" onclick="closeAwFeedbackModal()" class="text-slate-400 hover:text-slate-700 p-1 cursor-pointer font-bold text-base" title="Close">&times;</button>
+      </div>
+      <div>
+        <label for="aw-fb-type" class="block text-[11px] font-semibold text-slate-600 mb-1">Type</label>
+        <select id="aw-fb-type" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs sm:text-sm text-slate-900 outline-none focus:ring-2 focus:ring-slate-900">
+          <option value="Feedback / Idea">Feedback / Idea</option>
+          <option value="Question">Question</option>
+          <option value="Bug / Issue">Bug / Issue</option>
+        </select>
+      </div>
+      <div>
+        <label for="aw-fb-msg" class="block text-[11px] font-semibold text-slate-600 mb-1">Your Feedback or Question</label>
+        <textarea id="aw-fb-msg" rows="4" placeholder="What worked well, what confused you, or what feature would help?" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs sm:text-sm text-slate-900 outline-none focus:ring-2 focus:ring-slate-900"></textarea>
+      </div>
+      <div>
+        <label for="aw-fb-from" class="block text-[11px] font-semibold text-slate-600 mb-1">Your Name / Contact (Optional)</label>
+        <input id="aw-fb-from" type="text" placeholder="e.g., First name or email" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs sm:text-sm text-slate-900 outline-none focus:ring-2 focus:ring-slate-900" />
+      </div>
+      <div class="flex flex-col sm:flex-row gap-2 pt-1">
+        <button type="button" onclick="submitAwGitHubIssue()" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0f172a] hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">Submit on GitHub</button>
+        <button type="button" onclick="copyAwFeedback()" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">Copy Text</button>
+      </div>
+      <p id="aw-fb-status" class="text-[11px] text-emerald-700 font-semibold hidden"></p>
+    </div>
+  </div>
+
+  <script>
+    function openAwFeedbackModal() {
+      var m = document.getElementById('aw-fb-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      document.getElementById('aw-fb-status').classList.add('hidden');
+    }
+    function closeAwFeedbackModal() {
+      var m = document.getElementById('aw-fb-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+    function buildAwPayload() {
+      var type = document.getElementById('aw-fb-type').value;
+      var msg = document.getElementById('aw-fb-msg').value.trim();
+      var from = document.getElementById('aw-fb-from').value.trim();
+      var title = '[' + type + '] WaiverVault';
+      var parts = [msg || '(No message entered)', '', '---', 'App: WaiverVault', 'Type: ' + type];
+      if (from) parts.push('From: ' + from);
+      return { title: title, body: parts.join('\n'), msg: msg };
+    }
+    function showAwStatus(text, isErr) {
+      var el = document.getElementById('aw-fb-status');
+      el.textContent = text;
+      el.className = 'text-[11px] font-semibold ' + (isErr ? 'text-rose-600' : 'text-emerald-700');
+      el.classList.remove('hidden');
+    }
+    function submitAwGitHubIssue() {
+      var p = buildAwPayload();
+      if (!p.msg) { showAwStatus('Please enter a message first.', true); return; }
+      var url = 'https://github.com/am80t/WaiverVault/issues/new?title=' + encodeURIComponent(p.title) + '&body=' + encodeURIComponent(p.body);
+      window.open(url, '_blank', 'noopener');
+      showAwStatus('Opened pre-filled feedback form on GitHub!', false);
+    }
+    function copyAwFeedback() {
+      var p = buildAwPayload();
+      if (!p.msg) { showAwStatus('Please enter a message first.', true); return; }
+      var full = p.title + '\n\n' + p.body;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(full).then(function() { showAwStatus('Copied feedback to clipboard!', false); }).catch(function() { showAwStatus('Select and copy your message above.', true); });
+      } else {
+        showAwStatus('Select and copy your message above.', true);
+      }
+    }
+  </script>
 </body>
 </html>
